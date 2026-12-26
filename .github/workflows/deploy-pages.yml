@@ -21,24 +21,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Build static portal
-        run: npm run build
+      - name: Siapkan file statis Teras Redaksi
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp -f index.html category.html article.html submit.html status.html author.html writer.html admin.html _site/
+          cp -r css _site/css
+          cp -r js _site/js
+          if [ -d public/assets ]; then
+            cp -r public/assets _site/assets
+          fi
+          if [ -d src/assets ]; then
+            mkdir -p _site/src
+            cp -r src/assets _site/src/assets
+          fi
+          if [ -f firebase-applet-config.json ]; then
+            cp -f firebase-applet-config.json _site/firebase-applet-config.json
+          fi
+          touch _site/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload dist artifact
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: ./_site
 
   deploy:
     environment:
