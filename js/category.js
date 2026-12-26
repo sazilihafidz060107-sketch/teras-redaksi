@@ -42,8 +42,8 @@ async function init() {
   initTheme();
   const config = await loadPortalConfig();
   const params = new URLSearchParams(window.location.search);
-  const requestedCat = (params.get('cat') || 'Teks Artikel Populer').trim();
-  const currentCat = requestedCat || 'Teks Artikel Populer';
+  const requestedCat = (params.get('cat') || 'Kota & Nasional').trim();
+  const currentCat = requestedCat || 'Kota & Nasional';
 
   document.title = `${currentCat} — ${config.siteName}`;
   renderPublicChrome({ activeNav: currentCat, config });

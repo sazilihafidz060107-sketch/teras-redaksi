@@ -682,10 +682,12 @@ async function init() {
       titleInput.value = art.title || '';
       if (config.categories.includes(art.category)) {
         catSelect.value = art.category;
-      } else {
+      } else if (config.categories.includes('Lainnya')) {
         catSelect.value = 'Lainnya';
         customCatWrap.classList.remove('hidden');
         customCatInput.value = art.category || '';
+      } else if (config.categories.length > 0) {
+        catSelect.value = config.categories[0];
       }
       const rawContent = art.content || '';
       if (isRichHtmlContent(rawContent) && richSurface) {

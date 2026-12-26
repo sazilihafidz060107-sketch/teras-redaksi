@@ -25,8 +25,6 @@ import { DEFAULT_PORTAL_CONFIG } from './categories.js';
 import { MOCK_ARTICLES } from './mock-data.js';
 import {
   initTheme,
-  toggleTheme,
-  applyTheme,
   escapeHtml,
   formatDateID,
   getStatusLabel,
@@ -117,13 +115,15 @@ async function loadAdminData() {
     const cfgSnap = await getDoc(doc(db, 'settings', 'config'));
     if (cfgSnap.exists()) {
       const data = cfgSnap.data();
+      const rawCats = Array.isArray(data.categories) ? data.categories.filter(Boolean) : [];
+      const hasLegacyCats = rawCats.some((c) => /^Teks\s+/i.test(String(c).trim()));
       adminState.config = {
         siteName: data.siteName || DEFAULT_PORTAL_CONFIG.siteName,
         tagline: data.tagline || DEFAULT_PORTAL_CONFIG.tagline,
         editorWhatsApp: formatWhatsAppNumber(data.editorWhatsApp || DEFAULT_PORTAL_CONFIG.editorWhatsApp),
         categories:
-          Array.isArray(data.categories) && data.categories.length > 0
-            ? [...data.categories]
+          rawCats.length > 0 && !hasLegacyCats
+            ? [...rawCats]
             : [...DEFAULT_PORTAL_CONFIG.categories],
       };
     } else {
@@ -634,16 +634,6 @@ function renderSettingsTab() {
 
 function init() {
   initTheme();
-  const themeBtn = document.getElementById('admin-theme-toggle');
-  if (themeBtn) {
-    applyTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-    themeBtn.addEventListener('click', () => {
-      toggleTheme();
-      const isDark = document.documentElement.classList.contains('dark');
-      themeBtn.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
-    });
-    themeBtn.textContent = document.documentElement.classList.contains('dark') ? 'Mode Terang' : 'Mode Gelap';
-  }
 
   const loginForm = document.getElementById('admin-login-form');
   if (loginForm) {
@@ -751,6 +741,21 @@ function init() {
       showToast('Gagal menambahkan kategori.');
     }
   });
+
+  const resetCatsBtn = document.getElementById('reset-categories-btn');
+  if (resetCatsBtn) {
+    resetCatsBtn.addEventListener('click', async () => {
+      try {
+        await persistConfig({ ...adminState.config, categories: [...DEFAULT_PORTAL_CONFIG.categories] });
+        showToast('Daftar kategori disinkronkan ke 6 rubrik utama.');
+        renderCategoriesTab();
+        renderModerationTab();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'settings/config');
+        showToast('Gagal memperbarui daftar kategori.');
+      }
+    });
+  }
 
   document.getElementById('portal-settings-form').addEventListener('submit', async (e) => {
     e.preventDefault();

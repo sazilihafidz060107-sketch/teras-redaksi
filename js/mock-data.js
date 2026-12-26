@@ -36,7 +36,7 @@ export const MOCK_ARTICLES = [
     id: 'mock-01',
     trackingCode: 'TR-20261114-A101',
     title: 'Membaca Ulang Ritme Literasi Digital di Ruang Publik Generasi Muda',
-    category: 'Teks Artikel Populer',
+    category: 'Teknologi & Sains',
     coverUrl: './src/assets/images/cover_literasi_digital_1798252729388.jpg',
     excerpt: 'Di tengah derasnya potongan informasi tiga puluh detik, minat pada tulisan panjang justru menemukan ruang tumbuhnya di komunitas baca independen.',
     content: `Arus informasi hari ini mengalir jauh lebih cepat dibandingkan kemampuan pembaca untuk mencernanya secara tenang. Namun, di balik kekhawatiran tentang turunnya daya tahan membaca, muncul sebuah gejala yang menarik: **lingkaran diskusi tulisan panjang kembali ramai** di berbagai kota.
@@ -70,7 +70,7 @@ Portal bacaan seperti *Teras Redaksi* berperan menjembatani gagasan segar dari r
     id: 'mock-02',
     trackingCode: 'TR-20261115-B204',
     title: 'Secangkir Kopi Hitam dan Kursi Sudut di Jalan Diponegoro',
-    category: 'Teks Cerita Pendek',
+    category: 'Budaya & Gaya Hidup',
     coverUrl: './src/assets/images/cover_sastra_kopi_1798252730503.jpg',
     excerpt: 'Setiap Jumat sore sebelum hujan turun, seorang lelaki tua selalu meninggalkan buku catatan bersampul kain di meja dekat jendela utara.',
     content: `Pukul empat lewat seperempat, lonceng kuningan di atas pintu kedai berbunyi dua kali. Aroma kayu basah menyelinap masuk bersama langkah Pak Darmo, membawa payung lipat yang warnanya sudah memudar.
@@ -100,7 +100,7 @@ Ketika hujan akhirnya jatuh lebat sore itu, Rani memperhatikan betapa tenangnya 
     id: 'mock-03',
     trackingCode: 'TR-20261116-C309',
     title: 'Perpustakaan Publik sebagai Ruang Ketiga yang Layak Diperjuangkan',
-    category: 'Teks Editorial',
+    category: 'Kota & Nasional',
     coverUrl: './src/assets/images/cover_arsitektur_publik_1798252729385.jpg',
     excerpt: 'Kota yang sehat tidak hanya dibangun dengan jalan tol dan pusat belanja, tetapi juga ruang sunyi tempat warga bertemu pengetahuan tanpa syarat biaya.',
     content: `Di banyak kota besar, warga semakin sulit menemukan ruang berkumpul yang bebas dari kewajiban bertransaksi. Kedai kopi menawarkan kenyamanan tetapi berbayar; taman kota sering kali minim fasilitas berteduh. Di celah itulah perpustakaan publik seharusnya tampil sebagai **ruang ketiga** yang setara.
@@ -128,7 +128,7 @@ Investasi pada ruang baca adalah investasi jangka panjang bagi kualitas nalar ko
     id: 'mock-04',
     trackingCode: 'TR-20261117-D412',
     title: 'Catatan Lapangan: Geliat Lapak Buku Bekas di Tengah Pasar Lama',
-    category: 'Teks Laporan Hasil Observasi',
+    category: 'Ekonomi & Bisnis',
     coverUrl: './src/assets/images/cover_pasar_budaya_1798252730131.jpg',
     excerpt: 'Hasil pengamatan selama dua pekan terhadap pola kunjungan pembeli, ragam koleksi lawas, dan strategi bertahan para penjual buku bekas.',
     content: `Observasi ini dilaksanakan pada tanggal 1 hingga 14 Desember 2026 di deretan lapak buku bekas sisi timur Pasar Lama. Sebanyak dua belas lapak aktif diamati dengan fokus pada jenis koleksi, profil pengunjung, serta perubahan pola transaksi.
@@ -158,7 +158,7 @@ Keberadaan lapak buku bekas tidak semata aktivitas niaga, melainkan simpul peles
     id: 'mock-05',
     trackingCode: 'TR-20261118-E518',
     title: 'Pada Garis Cakrawala yang Menolak Pulang',
-    category: 'Teks Puisi',
+    category: 'Budaya & Gaya Hidup',
     coverUrl: './src/assets/images/cover_senja_pantai_1798252731487.jpg',
     excerpt: 'Tiga bait tenang tentang laut sore, suara yang disimpan ombak, dan langkah kecil manusia yang belajar melepas.',
     content: `Di ujung dermaga yang mulai redup,
@@ -193,7 +193,7 @@ untuk kembali memandang cahaya.`,
     id: 'mock-06',
     trackingCode: 'TR-20261119-F621',
     title: 'Efektivitas Umpan Balik Teman Sebaya pada Penulisan Akademik Mahasiswa',
-    category: 'Teks Karya Ilmiah',
+    category: 'Teknologi & Sains',
     coverUrl: './src/assets/images/cover_riset_kampus_1798252731029.jpg',
     excerpt: 'Tinjauan kualitatif mengenai peran rubrik penilaian sederhana dalam meningkatkan ketepatan koherensi paragraf dan sitasi.',
     content: `Kemampuan menulis akademik merupakan kompetensi dasar yang menentukan mutu publikasi perguruan tinggi. Kajian ini memetakan dampak penerapan *peer review* terstruktur terhadap kualitas draf artikel pada kelas penulisan ilmiah.
@@ -225,8 +225,8 @@ Pendampingan sejawat yang berpanduan rubrik terbukti membantu penulis mengenali 
     id: 'mock-07',
     trackingCode: 'TR-20261120-G733',
     title: 'Bahasa Ibu di Persimpangan Era Terjemahan Instan',
-    category: 'Teks Esai',
-    coverUrl: makeEditorialSvgCover('TEKS ESAI', ['Bahasa Ibu di', 'Era Terjemahan'], '#0B2545', '#15365E', '#C89B3C'),
+    category: 'Opini',
+    coverUrl: makeEditorialSvgCover('OPINI', ['Bahasa Ibu di', 'Era Terjemahan'], '#0B2545', '#15365E', '#C89B3C'),
     excerpt: 'Mesin penerjemah dapat mengalihkan makna harfiah dalam sekejap, tetapi rasa bahasa tetap lahir dari ingatan kolektif penuturnya.',
     content: `Penerjemahan otomatis kini mampu menyulap paragraf panjang dari satu bahasa ke bahasa lain dalam hitungan detik. Kepraktisan ini tentu patut disyukuri dalam komunikasi lintas negara. Namun, ada lapisan halus yang tidak selalu tertangkap oleh algoritma: **rasa bahasa**.
 
@@ -249,8 +249,8 @@ Ketika kita menulis dalam bahasa ibu, kita tidak sekadar memindahkan informasi; 
     id: 'mock-08',
     trackingCode: 'TR-20261121-H845',
     title: 'Bagaimana Hujan Sore Membentuk Siklus Panas Perkotaan',
-    category: 'Teks Eksplanasi',
-    coverUrl: makeEditorialSvgCover('EKSPLANASI', ['Siklus Hujan &', 'Panas Perkotaan'], '#102A43', '#1E3A5F', '#D8AE52'),
+    category: 'Kesehatan',
+    coverUrl: makeEditorialSvgCover('KESEHATAN', ['Siklus Hujan &', 'Panas Perkotaan'], '#102A43', '#1E3A5F', '#D8AE52'),
     excerpt: 'Penjelasan runtut mengenai fenomena pulau panas perkotaan, penguapan cepat di permukaan aspal, dan terbentuknya hujan lokal singkat.',
     content: `Penduduk wilayah perkotaan kerap mengalami hujan lebat berdurasi singkat pada sore hari meski pagi sebelumnya tampak cerah. Fenomena ini berkaitan erat dengan efek **pulau panas perkotaan** (*urban heat island*).
 
@@ -276,8 +276,8 @@ Memperbanyak tajuk pohon peneduh dan permukaan serap air merupakan langkah penti
     id: 'mock-09',
     trackingCode: 'TR-20261122-I957',
     title: 'Strategi Praktis Memperkenalkan Pantun pada Kelas PBIPA Pemula',
-    category: 'Teks PBIPA',
-    coverUrl: makeEditorialSvgCover('TEKS PBIPA', ['Mengajar Pantun', 'Kelas Pemula'], '#071930', '#163B66', '#C89B3C'),
+    category: 'Budaya & Gaya Hidup',
+    coverUrl: makeEditorialSvgCover('BUDAYA & GAYA HIDUP', ['Mengajar Pantun', 'Kelas Pemula'], '#071930', '#163B66', '#C89B3C'),
     excerpt: 'Pendekatan bermain rima dan asosiasi visual untuk membantu penutur asing menikmati kekayaan struktur bahasa Indonesia.',
     content: `Banyak pengajar Bahasa Indonesia bagi Penutur Asing (PBIPA) ragu memperkenalkan karya sastra lama pada tingkat pemula. Padahal, **pantun** memiliki struktur bunyi yang sangat ramah untuk melatih pelafalan dan kosakata sehari-hari.
 

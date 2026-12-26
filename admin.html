@@ -15,24 +15,12 @@
     />
     <link rel="stylesheet" href="./css/style.css" />
     <link rel="stylesheet" href="./css/admin.css" />
-    <script>
-      (function () {
-        var t = localStorage.getItem('teras_redaksi_theme');
-        if (t === 'dark') {
-          document.documentElement.classList.add('dark');
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      })();
-    </script>
   </head>
   <body>
     <nav class="top-nav" aria-label="Navigasi panel redaksi">
       <div class="container top-nav-inner">
         <div class="top-nav-links">
           <a class="top-nav-link" href="./index.html">← Lihat Portal Publik</a>
-        </div>
-        <div class="top-nav-actions">
-          <button type="button" id="admin-theme-toggle" class="theme-toggle">Mode Gelap</button>
         </div>
       </div>
     </nav>
@@ -158,10 +146,13 @@
               Seluruh perubahan daftar rubrik akan langsung tersimpan ke dokumen Firestore <code>settings/config</code> dan tampil otomatis pada halaman beranda, halaman arsip kategori, serta formulir kirim naskah.
             </div>
             <form id="add-category-form" class="cat-add-form">
-              <input id="new-category-input" class="input" type="text" maxlength="80" placeholder="Tambah nama kategori baru (mis. Teks Resensi)" required />
+              <input id="new-category-input" class="input" type="text" maxlength="80" placeholder="Tambah nama kategori baru (mis. Teknologi)" required />
               <button type="submit" class="btn btn-primary">Tambah Kategori</button>
             </form>
-            <p style="font-size:13px;font-weight:600;color:var(--text-muted);margin:0 0 12px;" id="category-total-label"></p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;">
+              <p style="font-size:13px;font-weight:600;color:var(--text-muted);margin:0;" id="category-total-label"></p>
+              <button type="button" id="reset-categories-btn" class="btn btn-outline btn-sm">Terapkan 6 Rubrik Utama</button>
+            </div>
             <div id="category-manager-list" class="cat-manager-list"></div>
           </div>
 

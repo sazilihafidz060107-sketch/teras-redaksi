@@ -1266,32 +1266,24 @@ export function formatWhatsAppNumber(raw) {
 }
 
 /* ----------------------------------------------------------------------------
-   Theme Toggle (Light / Dark Mode)
+   Theme Lock (Light Mode Only)
 ---------------------------------------------------------------------------- */
 export function initTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
-  const theme = saved === 'dark' ? 'dark' : 'light';
-  applyTheme(theme);
+  applyTheme('light');
 }
 
-export function applyTheme(theme) {
-  const isDark = theme === 'dark';
-  document.documentElement.classList.toggle('dark', isDark);
-  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-
-  const btn = document.getElementById('theme-toggle-btn');
-  if (btn) {
-    btn.setAttribute('aria-pressed', String(isDark));
-    btn.innerHTML = isDark
-      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Terang</span>`
-      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Gelap</span>`;
+export function applyTheme() {
+  document.documentElement.classList.remove('dark');
+  document.documentElement.setAttribute('data-theme', 'light');
+  try {
+    localStorage.removeItem(THEME_KEY);
+  } catch {
+    // ignore storage errors
   }
 }
 
 export function toggleTheme() {
-  const isDark = document.documentElement.classList.contains('dark');
-  applyTheme(isDark ? 'light' : 'dark');
+  applyTheme('light');
 }
 
 /* ----------------------------------------------------------------------------
@@ -1330,13 +1322,15 @@ export async function loadPortalConfig() {
     const snap = await getDoc(doc(db, 'settings', 'config'));
     if (snap.exists()) {
       const data = snap.data();
+      const rawCats = Array.isArray(data.categories) ? data.categories.filter(Boolean) : [];
+      const hasLegacyCats = rawCats.some((c) => /^Teks\s+/i.test(String(c).trim()));
       cachedConfig = {
         siteName: data.siteName || DEFAULT_PORTAL_CONFIG.siteName,
         tagline: data.tagline || DEFAULT_PORTAL_CONFIG.tagline,
         editorWhatsApp: formatWhatsAppNumber(data.editorWhatsApp || DEFAULT_PORTAL_CONFIG.editorWhatsApp),
         categories:
-          Array.isArray(data.categories) && data.categories.length > 0
-            ? data.categories
+          rawCats.length > 0 && !hasLegacyCats
+            ? rawCats
             : [...DEFAULT_PORTAL_CONFIG.categories],
       };
       return cachedConfig;
@@ -1353,37 +1347,40 @@ export function clearConfigCache() {
 }
 
 /* ----------------------------------------------------------------------------
-   Shared Header & Footer (Matches Reference Screenshot — ZERO admin.html links!)
+   Shared Header & Footer (Left Masthead Logo + Sticky Scrolling Category Nav)
 ---------------------------------------------------------------------------- */
+let stickyNavCleanup = null;
+
 export function renderPublicChrome({ activeNav = 'home', config = DEFAULT_PORTAL_CONFIG, searchValue = '', onSearch = null } = {}) {
   const headerSlot = document.getElementById('site-header');
   if (headerSlot) {
+    if (typeof stickyNavCleanup === 'function') {
+      stickyNavCleanup();
+      stickyNavCleanup = null;
+    }
+
     const rubricLinks = PRIMARY_NAV_RUBRICS.map((r) => {
       const active = activeNav === r.category ? 'active' : '';
       return `<a class="top-nav-link ${active}" href="./category.html?cat=${encodeURIComponent(r.category)}">${escapeHtml(r.label)}</a>`;
     }).join('');
 
+    const drawerLinks = [
+      { label: 'Home', href: './index.html', active: activeNav === 'home' },
+      ...PRIMARY_NAV_RUBRICS.map((r) => ({
+        label: r.label,
+        href: `./category.html?cat=${encodeURIComponent(r.category)}`,
+        active: activeNav === r.category,
+      })),
+    ]
+      .map(
+        (item, idx) =>
+          `<a class="drawer-nav-link ${item.active ? 'active' : ''}" style="--stagger:${idx}" href="${item.href}">${escapeHtml(item.label)}</a>`
+      )
+      .join('');
+
     headerSlot.innerHTML = `
-      <nav class="top-nav" aria-label="Navigasi utama">
-        <div class="container top-nav-inner">
-          <div class="top-nav-spacer" aria-hidden="true"></div>
-          <div class="top-nav-links">
-            <a class="top-nav-link ${activeNav === 'home' ? 'active' : ''}" href="./index.html">Beranda</a>
-            <a class="top-nav-link ${activeNav === 'submit' ? 'active' : ''}" href="./submit.html">Kirim Naskah</a>
-            <a class="top-nav-link ${activeNav === 'status' ? 'active' : ''}" href="./status.html">Cek Status</a>
-            ${rubricLinks}
-          </div>
-          <div class="top-nav-actions">
-            <a class="top-nav-author-btn ${activeNav === 'author' ? 'active' : ''}" id="nav-author-link" href="./author.html">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
-              <span id="nav-author-label">Masuk / Akun</span>
-            </a>
-            <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Ganti tema tampilan"></button>
-          </div>
-        </div>
-      </nav>
-      <header class="masthead">
-        <div class="container masthead-grid">
+      <div class="top-utility-bar">
+        <div class="container top-utility-inner">
           <div class="social-links" aria-label="Aksi cepat Teras Redaksi">
             <button type="button" class="social-circle tone-slate" data-share-site="copy" aria-label="Salin tautan portal" title="Salin tautan portal">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1395,17 +1392,6 @@ export function renderPublicChrome({ activeNav = 'home', config = DEFAULT_PORTAL
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             </a>
           </div>
-          <div class="brand-center">
-            <a href="./index.html" class="brand-logo-link brand-lockup" aria-label="${escapeHtml(config.siteName)} — Beranda">
-              <img
-                src="${LOGO_URL}"
-                alt="Logo ${escapeHtml(config.siteName)}"
-                class="brand-logo-img"
-                onerror="this.style.display='none';"
-              />
-              <span class="brand-lockup-text"><strong>Teras</strong> <span>Redaksi</span></span>
-            </a>
-          </div>
           <div class="masthead-search">
             <form class="search-form" id="global-search-form" role="search">
               <label for="global-search-input" class="sr-only">Cari judul atau penulis</label>
@@ -1415,14 +1401,90 @@ export function renderPublicChrome({ activeNav = 'home', config = DEFAULT_PORTAL
               </button>
             </form>
           </div>
+          <div class="top-nav-actions">
+            <a class="top-nav-author-btn ${activeNav === 'author' ? 'active' : ''}" id="nav-author-link" href="./author.html">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+              <span id="nav-author-label">Masuk / Akun</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <header class="masthead">
+        <div class="container masthead-left-row">
+          <a href="./index.html" class="brand-logo-link brand-lockup" aria-label="${escapeHtml(config.siteName)} — Home">
+            <img
+              src="${LOGO_URL}"
+              alt="Logo ${escapeHtml(config.siteName)}"
+              class="brand-logo-img"
+              onerror="this.style.display='none';"
+            />
+            <span class="brand-lockup-text"><strong>Teras</strong> <span>Redaksi</span></span>
+          </a>
         </div>
       </header>
+
+      <div class="sticky-nav-slot" id="sticky-nav-slot">
+        <nav class="top-nav" id="sticky-category-nav" aria-label="Navigasi kategori">
+          <div class="container top-nav-inner">
+            <a href="./index.html" class="sticky-brand-link" aria-label="${escapeHtml(config.siteName)} — Home">
+              <img
+                src="${LOGO_URL}"
+                alt="Logo ${escapeHtml(config.siteName)}"
+                class="sticky-brand-img"
+                onerror="this.style.display='none';"
+              />
+              <span class="sticky-brand-text"><strong>Teras</strong> <span>Redaksi</span></span>
+            </a>
+            <div class="top-nav-links">
+              <a class="top-nav-link ${activeNav === 'home' ? 'active' : ''}" href="./index.html">Home</a>
+              ${rubricLinks}
+            </div>
+            <div class="sticky-nav-right">
+              <a href="./submit.html" class="sticky-action-btn" aria-label="Kirim naskah" title="Kirim naskah">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </a>
+              <a href="./author.html" class="sticky-action-btn" aria-label="Akun penulis" title="Akun penulis">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+              </a>
+            </div>
+            <button
+              type="button"
+              id="nav-hamburger-btn"
+              class="nav-hamburger-btn"
+              aria-label="Buka menu kategori"
+              aria-expanded="false"
+              aria-controls="nav-mobile-drawer"
+            >
+              <span class="hamburger-box" aria-hidden="true">
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+              </span>
+              <span class="hamburger-label">Menu</span>
+            </button>
+          </div>
+
+          <div class="nav-mobile-drawer" id="nav-mobile-drawer" aria-hidden="true">
+            <div class="nav-mobile-drawer-inner">
+              <div class="container nav-drawer-content">
+                <div class="nav-drawer-links">
+                  ${drawerLinks}
+                </div>
+                <div class="nav-drawer-actions">
+                  <a href="./submit.html" class="nav-drawer-action-btn">Kirim Naskah</a>
+                  <a href="./status.html" class="nav-drawer-action-btn">Cek Status</a>
+                  <a href="./author.html" class="nav-drawer-action-btn">Masuk / Akun</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </nav>
+      </div>
+      <div class="nav-drawer-backdrop" id="nav-drawer-backdrop" aria-hidden="true"></div>
     `;
 
-    applyTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+    applyTheme('light');
 
     const copyBtn = headerSlot.querySelector('[data-share-site="copy"]');
     if (copyBtn) {
@@ -1454,6 +1516,157 @@ export function renderPublicChrome({ activeNav = 'home', config = DEFAULT_PORTAL
         });
       }
     }
+
+    // Sticky navigation pinning + smooth overflow-driven hamburger menu
+    const navSlot = document.getElementById('sticky-nav-slot');
+    const navEl = document.getElementById('sticky-category-nav');
+    const navInner = navEl ? navEl.querySelector('.top-nav-inner') : null;
+    const linksEl = navEl ? navEl.querySelector('.top-nav-links') : null;
+    const hamburgerBtn = document.getElementById('nav-hamburger-btn');
+    const drawerEl = document.getElementById('nav-mobile-drawer');
+    const backdropEl = document.getElementById('nav-drawer-backdrop');
+
+    if (navSlot && navEl && navInner && linksEl) {
+      let isDrawerOpen = false;
+
+      const getBarHeight = () => {
+        return Math.max(navInner.offsetHeight + 2, 48);
+      };
+
+      const setDrawerOpen = (open) => {
+        isDrawerOpen = Boolean(open);
+        navEl.classList.toggle('is-drawer-open', isDrawerOpen);
+        if (hamburgerBtn) {
+          hamburgerBtn.classList.toggle('is-open', isDrawerOpen);
+          hamburgerBtn.setAttribute('aria-expanded', isDrawerOpen ? 'true' : 'false');
+          hamburgerBtn.setAttribute('aria-label', isDrawerOpen ? 'Tutup menu kategori' : 'Buka menu kategori');
+        }
+        if (drawerEl) {
+          drawerEl.classList.toggle('is-open', isDrawerOpen);
+          drawerEl.setAttribute('aria-hidden', isDrawerOpen ? 'false' : 'true');
+        }
+        if (backdropEl) {
+          backdropEl.classList.toggle('is-open', isDrawerOpen);
+          backdropEl.setAttribute('aria-hidden', isDrawerOpen ? 'false' : 'true');
+        }
+      };
+
+      const checkOverflow = () => {
+        const wasCollapsed = navEl.classList.contains('is-nav-collapsed');
+        if (wasCollapsed) navEl.classList.remove('is-nav-collapsed');
+
+        const overflows =
+          linksEl.scrollWidth > linksEl.clientWidth + 2 ||
+          navInner.scrollWidth > navInner.clientWidth + 2;
+
+        if (overflows) {
+          navEl.classList.add('is-nav-collapsed');
+        } else {
+          navEl.classList.remove('is-nav-collapsed');
+          if (isDrawerOpen) setDrawerOpen(false);
+        }
+      };
+
+      const updateStickyNav = () => {
+        const slotRect = navSlot.getBoundingClientRect();
+        const shouldStick = slotRect.top <= 0;
+        let stateChanged = false;
+
+        if (shouldStick) {
+          if (!navEl.classList.contains('is-stuck')) {
+            navSlot.style.minHeight = `${getBarHeight()}px`;
+            navEl.classList.add('is-stuck');
+            stateChanged = true;
+          }
+        } else {
+          if (navEl.classList.contains('is-stuck')) {
+            navEl.classList.remove('is-stuck');
+            navSlot.style.minHeight = '';
+            stateChanged = true;
+          }
+        }
+
+        if (stateChanged) {
+          checkOverflow();
+          if (navEl.classList.contains('is-stuck')) {
+            navSlot.style.minHeight = `${getBarHeight()}px`;
+          }
+        }
+      };
+
+      const onResize = () => {
+        checkOverflow();
+        if (navEl.classList.contains('is-stuck')) {
+          navSlot.style.minHeight = `${getBarHeight()}px`;
+        }
+        updateStickyNav();
+      };
+
+      const onHamburgerClick = () => {
+        setDrawerOpen(!isDrawerOpen);
+      };
+
+      const onBackdropClick = () => {
+        if (isDrawerOpen) setDrawerOpen(false);
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape' && isDrawerOpen) {
+          setDrawerOpen(false);
+          if (hamburgerBtn) hamburgerBtn.focus();
+        }
+      };
+
+      const onDrawerLinkClick = () => {
+        setDrawerOpen(false);
+      };
+
+      if (hamburgerBtn) hamburgerBtn.addEventListener('click', onHamburgerClick);
+      if (backdropEl) backdropEl.addEventListener('click', onBackdropClick);
+      document.addEventListener('keydown', onKeyDown);
+      if (drawerEl) {
+        drawerEl.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', onDrawerLinkClick);
+        });
+      }
+
+      window.addEventListener('scroll', updateStickyNav, { passive: true });
+      window.addEventListener('resize', onResize, { passive: true });
+
+      let ro = null;
+      if (typeof ResizeObserver === 'function') {
+        ro = new ResizeObserver(() => {
+          checkOverflow();
+          if (navEl.classList.contains('is-stuck')) {
+            navSlot.style.minHeight = `${getBarHeight()}px`;
+          }
+        });
+        ro.observe(navSlot);
+      }
+
+      if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+        document.fonts.ready.then(() => {
+          checkOverflow();
+        });
+      }
+
+      updateStickyNav();
+      checkOverflow();
+
+      stickyNavCleanup = () => {
+        window.removeEventListener('scroll', updateStickyNav);
+        window.removeEventListener('resize', onResize);
+        document.removeEventListener('keydown', onKeyDown);
+        if (hamburgerBtn) hamburgerBtn.removeEventListener('click', onHamburgerClick);
+        if (backdropEl) backdropEl.removeEventListener('click', onBackdropClick);
+        if (drawerEl) {
+          drawerEl.querySelectorAll('a').forEach((link) => {
+            link.removeEventListener('click', onDrawerLinkClick);
+          });
+        }
+        if (ro) ro.disconnect();
+      };
+    }
   }
 
   const footerSlot = document.getElementById('site-footer');
@@ -1470,7 +1683,7 @@ export function renderPublicChrome({ activeNav = 'home', config = DEFAULT_PORTAL
             <a href="./submit.html">Kirim Naskah</a>
             <a href="./author.html">Akun Penulis</a>
             <a href="./status.html">Cek Status</a>
-            <a href="./category.html?cat=${encodeURIComponent('Teks Artikel Populer')}">Rubrik Populer</a>
+            <a href="./category.html?cat=${encodeURIComponent('Kota & Nasional')}">Kota &amp; Nasional</a>
           </div>
           <div class="footer-bottom">
             <span>&copy; ${new Date().getFullYear()} ${escapeHtml(config.siteName)}. Seluruh hak cipta dilindungi.</span>
