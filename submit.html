@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kirim Naskah — Teras Redaksi</title>
+    <meta name="description" content="Formulir penulisan dan pengiriman naskah kontributor Teras Redaksi dengan impor teks otomatis dari PDF dan Word." />
+    <link rel="icon" type="image/jpeg" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="apple-touch-icon" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('teras_redaksi_theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main class="form-page">
+      <div class="container form-shell">
+        <div style="margin-bottom:24px;">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="./index.html">Beranda</a>
+            <span aria-hidden="true">/</span>
+            <a href="./author.html">Akun Penulis</a>
+            <span aria-hidden="true">/</span>
+            <span id="submit-breadcrumb-label">Tulis Naskah</span>
+          </nav>
+          <h1 class="page-title" id="submit-page-title">Tulis &amp; Kirim Naskah</h1>
+          <p class="page-subtitle" id="submit-page-subtitle">
+            Tulis langsung di editor Markdown atau unggah file <strong>PDF / Word (.pdf, .docx)</strong> agar isi tulisannya otomatis masuk ke tab <strong>Tulis</strong> untuk Anda sunting.
+          </p>
+        </div>
+
+        <!-- Gerbang Login Penulis (Wajib Login Sebelum Menulis) -->
+        <section id="submit-auth-gate" class="auth-gate-card hidden">
+          <div class="auth-gate-head">
+            <h2>Masuk untuk Menulis</h2>
+            <p>Setiap penulis memiliki akun sendiri untuk menyimpan profil dan mengelola seluruh tulisannya.</p>
+          </div>
+
+          <div class="mode-switch" style="display:flex;width:100%;" role="tablist" aria-label="Masuk atau Daftar">
+            <button type="button" id="gate-tab-login" class="mode-switch-btn active" style="flex:1;" role="tab" aria-selected="true">Masuk</button>
+            <button type="button" id="gate-tab-register" class="mode-switch-btn" style="flex:1;" role="tab" aria-selected="false">Daftar Akun</button>
+          </div>
+
+          <div id="gate-error-box" class="form-error hidden" role="alert"></div>
+
+          <form id="gate-login-form">
+            <div class="field">
+              <label for="gate-login-email">Email</label>
+              <input id="gate-login-email" class="input" type="email" required autocomplete="email" placeholder="nama@email.com" />
+            </div>
+            <div class="field">
+              <label for="gate-login-password">Kata Sandi</label>
+              <input id="gate-login-password" class="input" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
+            </div>
+            <button type="submit" id="gate-login-btn" class="btn btn-primary" style="width:100%;">Masuk &amp; Lanjut Menulis</button>
+          </form>
+
+          <form id="gate-register-form" class="hidden">
+            <div class="field">
+              <label for="gate-reg-name">Nama Lengkap / Nama Pena</label>
+              <input id="gate-reg-name" class="input" type="text" required minlength="2" maxlength="120" placeholder="Nama yang akan tampil di artikel" />
+            </div>
+            <div class="field">
+              <label for="gate-reg-email">Email</label>
+              <input id="gate-reg-email" class="input" type="email" required autocomplete="email" placeholder="nama@email.com" />
+            </div>
+            <div class="field">
+              <label for="gate-reg-password">Kata Sandi</label>
+              <input id="gate-reg-password" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" />
+            </div>
+            <button type="submit" id="gate-register-btn" class="btn btn-primary" style="width:100%;">Daftar &amp; Mulai Menulis</button>
+          </form>
+
+          <div class="auth-divider">atau</div>
+
+          <button type="button" id="gate-google-btn" class="btn btn-outline" style="width:100%;">
+            Lanjutkan dengan Akun Google
+          </button>
+        </section>
+
+        <!-- Form Utama (Tampil hanya setelah login) -->
+        <div id="submit-form-card" class="form-card hidden">
+          <!-- Bar Identitas Sesi Penulis -->
+          <div class="author-session-bar">
+            <div class="author-session-info">
+              <div class="author-session-avatar" id="session-avatar">TR</div>
+              <div>
+                <p class="author-session-name" id="session-name">Penulis</p>
+                <p class="author-session-meta" id="session-email"></p>
+              </div>
+            </div>
+            <div class="author-session-actions">
+              <a href="./author.html" class="btn btn-outline btn-sm">Tulisan Saya &amp; Profil</a>
+              <button type="button" id="session-logout-btn" class="btn btn-outline btn-sm">Keluar</button>
+            </div>
+          </div>
+
+          <!-- Banner Catatan Revisi dari Redaksi (saat ?edit= pada naskah revisi) -->
+          <div id="revision-note-banner" class="revision-banner hidden">
+            <strong>Catatan Revisi dari Redaksi</strong>
+            <span id="revision-note-text"></span>
+          </div>
+
+          <div id="submit-error-box" class="form-error hidden" role="alert"></div>
+
+          <form id="submit-form" novalidate>
+            <h2 class="form-section-title">1. Detail Naskah</h2>
+
+            <div class="field">
+              <label for="field-title">Judul Naskah / Berita</label>
+              <input id="field-title" class="input" type="text" required minlength="5" maxlength="200" placeholder="Tuliskan judul (atau terisi otomatis saat mengimpor PDF / Word)" />
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="field-category">Kategori Rubrik</label>
+                <select id="field-category" class="select" required></select>
+              </div>
+              <div class="field hidden" id="custom-category-wrap">
+                <label for="field-custom-category">Kategori Kustom</label>
+                <input id="field-custom-category" class="input" type="text" maxlength="80" placeholder="Mis. Teks Resensi Buku" />
+              </div>
+            </div>
+
+            <!-- Editor Utama dengan Impor Otomatis dari PDF / Word -->
+            <div class="field">
+              <label for="field-content">Isi Naskah / Artikel</label>
+
+              <div class="import-doc-box" id="doc-dropzone">
+                <div class="import-doc-row">
+                  <div>
+                    <p class="import-doc-title">Impor otomatis dari file PDF atau Word (.pdf, .docx)</p>
+                    <p class="import-doc-sub">Teks, format (tebal/miring/tabel/kolom), serta gambar di dalam file akan langsung tampil di tab <strong>Visual</strong> &amp; <strong>Tulis</strong>.</p>
+                  </div>
+                  <label class="btn btn-navy btn-sm" style="margin:0;cursor:pointer;">
+                    Pilih File PDF / Word
+                    <input
+                      type="file"
+                      id="field-doc-file"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      class="sr-only"
+                    />
+                  </label>
+                </div>
+
+                <div id="import-status-bar" class="import-status-bar hidden" role="status">
+                  <div style="flex:1 1 auto;min-width:0;">
+                    <div id="import-status-text"></div>
+                    <div id="import-stats-row" class="import-stats-row hidden"></div>
+                  </div>
+                  <div id="import-status-actions" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                </div>
+
+                <div id="selected-file-chip" class="selected-file-chip hidden" style="margin-top:10px;">
+                  <div class="selected-file-meta">
+                    <strong id="selected-file-name"></strong>
+                    <span id="selected-file-info"></span>
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin:0;cursor:pointer;">
+                      <input type="checkbox" id="keep-attachment-check" checked />
+                      Lampirkan file asli
+                    </label>
+                    <button type="button" id="remove-file-btn" class="btn btn-outline btn-sm">Hapus</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="md-editor-tabs" role="tablist">
+                <button type="button" id="md-tab-write" class="md-tab active" role="tab" aria-selected="true">Tulis</button>
+                <button type="button" id="md-tab-visual" class="md-tab" role="tab" aria-selected="false">Visual (Format &amp; Gambar)</button>
+                <button type="button" id="md-tab-preview" class="md-tab" role="tab" aria-selected="false">Pratinjau</button>
+              </div>
+              <textarea
+                id="field-content"
+                class="textarea textarea-md"
+                style="border-radius:0 var(--radius-sm) var(--radius-sm) var(--radius-sm);"
+                placeholder="Ketik naskah langsung di sini, atau unggah file PDF / Word di atas untuk mengisi otomatis beserta format, tabel, kolom, dan gambarnya.&#10;&#10;Mendukung format Markdown:&#10;## Subjudul&#10;Paragraf isi dengan **tebal** atau *miring*.&#10;&#10;> Kutipan menarik"
+              ></textarea>
+              <div id="rich-editor-wrap" class="rich-editor-wrap hidden">
+                <div class="rich-toolbar" role="toolbar" aria-label="Format naskah">
+                  <button type="button" class="rich-toolbar-btn" data-rich-cmd="bold" title="Tebal"><strong>B</strong></button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-cmd="italic" title="Miring"><em>I</em></button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-cmd="underline" title="Garis Bawah"><u>U</u></button>
+                  <span class="rich-toolbar-sep" aria-hidden="true"></span>
+                  <button type="button" class="rich-toolbar-btn" data-rich-block="H2" title="Subjudul Besar">H2</button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-block="H3" title="Subjudul Kecil">H3</button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-block="P" title="Paragraf">P</button>
+                  <span class="rich-toolbar-sep" aria-hidden="true"></span>
+                  <button type="button" class="rich-toolbar-btn" data-rich-cmd="insertUnorderedList" title="Daftar Poin">• List</button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-cmd="insertOrderedList" title="Daftar Angka">1. List</button>
+                  <button type="button" class="rich-toolbar-btn" data-rich-block="BLOCKQUOTE" title="Kutipan">“ ”</button>
+                  <span class="rich-toolbar-sep" aria-hidden="true"></span>
+                  <button type="button" class="rich-toolbar-btn" id="rich-insert-table-btn" title="Sisip Tabel">+ Tabel</button>
+                </div>
+                <div
+                  id="rich-editor-surface"
+                  class="rich-editor-surface prose"
+                  contenteditable="true"
+                  data-placeholder="Isi dokumen terformat (gambar, tabel, kolom, tebal, miring, daftar) akan tampil di sini dan dapat langsung Anda sunting…"
+                ></div>
+              </div>
+              <div id="md-preview-box" class="md-preview-box prose hidden" style="max-width:none;"></div>
+              <span class="field-hint">Format kaya (tabel, kolom, gambar, tebal/miring/garis bawah) dipertahankan penuh di tab <strong>Visual</strong> dan halaman baca artikel.</span>
+            </div>
+
+            <div class="field">
+              <label for="field-doc-url">Tautan Dokumen Eksternal (Opsional, jika ingin menyertakan link Google Drive / file &gt; 700 KB)</label>
+              <input id="field-doc-url" class="input" type="url" maxlength="500" placeholder="https://drive.google.com/... atau https://onedrive.live.com/..." />
+            </div>
+
+            <!-- Foto Sampul (Upload / URL) -->
+            <div class="field">
+              <label>Foto Sampul (Opsional)</label>
+              <div class="mode-switch" role="tablist" aria-label="Pilih cara menambahkan foto sampul">
+                <button type="button" id="cover-mode-upload-btn" class="mode-switch-btn active" role="tab" aria-selected="true">Unggah Foto</button>
+                <button type="button" id="cover-mode-url-btn" class="mode-switch-btn" role="tab" aria-selected="false">URL Gambar</button>
+              </div>
+
+              <div id="cover-panel-upload">
+                <div class="upload-dropzone" id="cover-dropzone">
+                  <input
+                    type="file"
+                    id="field-cover-file"
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  />
+                  <div class="upload-dropzone-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                  </div>
+                  <p class="upload-dropzone-title">Klik atau seret foto sampul ke sini</p>
+                  <p class="upload-dropzone-sub">Format: <strong>JPG, PNG, WebP</strong> · Otomatis dioptimalkan</p>
+                </div>
+                <div id="selected-cover-chip" class="selected-file-chip hidden">
+                  <div class="selected-file-meta">
+                    <strong id="selected-cover-name"></strong>
+                    <span id="selected-cover-info"></span>
+                  </div>
+                  <button type="button" id="remove-cover-btn" class="btn btn-outline btn-sm">Hapus</button>
+                </div>
+              </div>
+
+              <div id="cover-panel-url" class="hidden">
+                <input id="field-cover" class="input" type="text" maxlength="500" placeholder="https://contoh.com/gambar-sampul.jpg" />
+                <span class="field-hint">Gunakan gambar rasio landscape (16:9 atau 4:3) yang bebas hak cipta.</span>
+              </div>
+
+              <div id="cover-preview-box" class="cover-preview-box">
+                <span>Pratinjau foto sampul akan muncul di sini</span>
+              </div>
+            </div>
+
+            <h2 class="form-section-title">2. Identitas Penulis</h2>
+            <p class="field-hint" style="margin:-8px 0 14px;">
+              Terisi otomatis dari profil akun Anda. Untuk mengubah nilai default permanen, buka <a href="./author.html?tab=profile" style="color:var(--gold-deep);font-weight:700;text-decoration:underline;">Profil Penulis</a>.
+            </p>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="field-author-name">Nama Penulis</label>
+                <input id="field-author-name" class="input" type="text" required maxlength="120" placeholder="Nama lengkap atau nama pena" />
+              </div>
+              <div class="field">
+                <label for="field-affiliation">Instansi / Program Studi</label>
+                <input id="field-affiliation" class="input" type="text" required maxlength="150" placeholder="Mis. Universitas / Komunitas / Sekolah" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="field-bio">Biografi Singkat Penulis</label>
+              <textarea id="field-bio" class="textarea" required maxlength="500" placeholder="Tuliskan 1–2 kalimat singkat mengenai profil Anda yang akan tampil di akhir artikel."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="field-contact">Kontak WhatsApp / Email (Privat)</label>
+              <input id="field-contact" class="input" type="text" required maxlength="120" placeholder="Mis. 0812xxxxxxx atau nama@email.com" />
+              <span class="field-hint">Data ini disimpan terpisah dan hanya dapat dilihat oleh Anda serta redaksi.</span>
+            </div>
+
+            <h2 class="form-section-title">3. Pernyataan Kontributor</h2>
+
+            <div class="field">
+              <label class="checkbox-row" for="field-terms">
+                <input type="checkbox" id="field-terms" required />
+                <span>
+                  Saya menyatakan bahwa naskah ini merupakan karya asli saya, bebas dari plagiarisme maupun pelanggaran hak cipta, serta saya bertanggung jawab penuh atas keakuratan data di dalamnya. Saya menyetujui proses penyuntingan oleh redaksi sebelum publikasi.
+                </span>
+              </label>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:24px;flex-wrap:wrap;">
+              <a href="./author.html" class="btn btn-outline">Kembali ke Dasbor</a>
+              <button type="submit" id="submit-btn" class="btn btn-primary">Kirim Naskah ke Redaksi</button>
+            </div>
+          </form>
+        </div>
+
+        <section id="submit-confirmation" class="confirm-box hidden" aria-live="polite">
+          <div class="confirm-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <h2 class="page-title" style="font-size:1.75rem;" id="confirm-title">Naskah Berhasil Diterima</h2>
+          <p class="page-subtitle" style="margin-inline:auto;">
+            Naskah tersimpan di akun penulis Anda. Gunakan kode pelacakan berikut untuk memantau proses peninjauan.
+          </p>
+          <div id="confirm-tracking-code" class="confirm-code">TR-00000000-XXXX</div>
+          <div class="confirm-actions">
+            <button type="button" id="confirm-copy-btn" class="btn btn-outline">Salin Kode</button>
+            <a id="confirm-wa-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Kirim Bukti via WhatsApp</a>
+            <a id="confirm-author-link" href="./author.html" class="btn btn-navy">Kelola Tulisan Saya</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module" src="./js/submit.js"></script>
+  </body>
+</html>

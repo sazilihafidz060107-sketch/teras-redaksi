@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cek Status Naskah — Teras Redaksi</title>
+    <meta name="description" content="Lacak status kurasi naskah kontributor berdasarkan kode TR-YYYYMMDD-XXXX." />
+    <link rel="icon" type="image/jpeg" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="apple-touch-icon" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('teras_redaksi_theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main class="form-page">
+      <div class="container form-shell" style="max-width:740px;">
+        <div style="margin-bottom:28px;">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="./index.html">Beranda</a>
+            <span aria-hidden="true">/</span>
+            <span>Cek Status</span>
+          </nav>
+          <h1 class="page-title">Lacak Status Naskah</h1>
+          <p class="page-subtitle">
+            Masukkan kode tracking <code>TR-YYYYMMDD-XXXX</code> yang Anda peroleh setelah mengirimkan naskah untuk melihat perkembangan kurasi dan catatan editor.
+          </p>
+        </div>
+
+        <form id="status-form" class="status-search-box" role="search">
+          <label for="status-code-input" class="sr-only">Kode tracking naskah</label>
+          <input
+            id="status-code-input"
+            class="input"
+            type="text"
+            placeholder="TR-20261225-A9K2"
+            autocomplete="off"
+            maxlength="20"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Periksa Status</button>
+        </form>
+
+        <div id="status-result"></div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module" src="./js/status.js"></script>
+  </body>
+</html>

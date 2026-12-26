@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teras Redaksi — Ruang terbit naskah populer, sastra, opini, dan kajian</title>
+    <meta name="description" content="Ruang terbit naskah populer, sastra, opini, dan kajian." />
+    <meta property="og:title" content="Teras Redaksi" />
+    <meta property="og:description" content="Ruang terbit naskah populer, sastra, opini, dan kajian." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/jpeg" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="apple-touch-icon" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('teras_redaksi_theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <section class="filter-bar" aria-label="Filter dan urutan artikel">
+      <div class="container">
+        <div class="filter-bar-tabs-row">
+          <div class="sort-tabs" role="tablist" aria-label="Urutkan artikel">
+            <button type="button" class="sort-tab active" role="tab" aria-selected="true" data-sort="hot">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              <span>Hot</span>
+            </button>
+            <button type="button" class="sort-tab" role="tab" aria-selected="false" data-sort="trending">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              <span>Trending</span>
+            </button>
+            <button type="button" class="sort-tab" role="tab" aria-selected="false" data-sort="new">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span>New</span>
+            </button>
+          </div>
+
+          <div class="cat-dropdown-wrap">
+            <label for="category-dropdown" class="sr-only">Pilih dari seluruh kategori</label>
+            <select id="category-dropdown" class="cat-select">
+              <option value="ALL">Seluruh Kategori</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="category-strip-row" id="category-chips" aria-label="Filter kategori cepat"></div>
+      </div>
+    </section>
+
+    <main>
+      <section class="section-block">
+        <div class="container">
+          <div id="fallback-notice" class="subtle-banner hidden"></div>
+
+          <div class="feed-meta-row">
+            <h1 class="feed-title" id="feed-heading">Sorotan Populer</h1>
+            <span class="feed-count tabular-nums" id="feed-count">Memuat…</span>
+          </div>
+
+          <div id="articles-feed">
+            <div class="skeleton-grid" aria-hidden="true">
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+              <div class="skeleton-card"></div>
+            </div>
+          </div>
+
+          <div class="load-more-wrap hidden">
+            <button type="button" id="load-more-btn" class="btn-load-more">Load More</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module" src="./js/articles.js"></script>
+  </body>
+</html>

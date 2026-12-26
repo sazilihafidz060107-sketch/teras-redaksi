@@ -1,0 +1,545 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Admin strictly requires either trusted /admins/{uid} allowlist doc
+    // or the bootstrapped verified owner email (prevents email spoofing).
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || (
+          request.auth.token.email_verified == true
+          && request.auth.token.email == 'hafidzsajili464@gmail.com'
+        )
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingCode(code) {
+      return code is string && code.matches('^TR-[0-9]{8}-[A-Z0-9]{4}$');
+    }
+
+    function isValidStatus(status) {
+      return status in ['pending', 'revision', 'published', 'rejected'];
+    }
+
+    function isValidDocMime(mime) {
+      return mime in [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      ];
+    }
+
+    function isValidImageOrUrl(url) {
+      return url is string
+        && url.size() <= 350000
+        && (
+          url == ''
+          || url.matches('^https?://.+$')
+          || url.matches('^\\./.+$')
+          || url.matches('^/.+$')
+          || url.matches('^data:image/(jpeg|jpg|png|webp);base64,.+$')
+        );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'fullName', 'affiliation',
+          'bio', 'phone', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('affiliation' in data) || (data.affiliation is string && data.affiliation.size() <= 150))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 120))
+        && (!('photoUrl' in data) || isValidImageOrUrl(data.photoUrl))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicAuthor(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'affiliation', 'bio', 'photoUrl', 'updatedAt'])
+        && data.uid == userId
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && (!('affiliation' in data) || (data.affiliation is string && data.affiliation.size() <= 150))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('photoUrl' in data) || isValidImageOrUrl(data.photoUrl))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidArticleCreate(data) {
+      return data.keys().hasAll([
+          'trackingCode', 'title', 'category', 'content',
+          'authorName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingCode', 'authorUid', 'title', 'category', 'excerpt', 'content',
+          'coverUrl', 'authorName', 'authorAffiliation', 'authorBio',
+          'status', 'editorNote', 'views', 'trendingScore',
+          'hasAttachment', 'attachmentName', 'attachmentType',
+          'attachmentSize', 'attachmentUrl',
+          'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidTrackingCode(data.trackingCode)
+        && (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 260))
+        && data.content is string && data.content.size() <= 60000
+        && (
+          data.content.size() >= 20
+          || ('hasAttachment' in data && data.hasAttachment == true)
+          || ('attachmentUrl' in data && data.attachmentUrl is string && data.attachmentUrl.size() > 0)
+        )
+        && (!('coverUrl' in data) || isValidImageOrUrl(data.coverUrl))
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120
+        && (!('authorAffiliation' in data) || (data.authorAffiliation is string && data.authorAffiliation.size() <= 150))
+        && (!('authorBio' in data) || (data.authorBio is string && data.authorBio.size() <= 500))
+        && (!('editorNote' in data) || (data.editorNote is string && data.editorNote.size() <= 2000))
+        && (!('views' in data) || (data.views is number && data.views >= 0))
+        && (!('trendingScore' in data) || (data.trendingScore is number && data.trendingScore >= 0))
+        && (!('hasAttachment' in data) || data.hasAttachment is bool)
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 150))
+        && (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 100))
+        && (!('attachmentSize' in data) || (data.attachmentSize is number && data.attachmentSize >= 0 && data.attachmentSize <= 720000))
+        && (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidArticleUpdate(data) {
+      return isValidStatus(data.status)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && (!('excerpt' in data) || (data.excerpt is string && data.excerpt.size() <= 260))
+        && data.content is string && data.content.size() <= 60000
+        && (!('coverUrl' in data) || isValidImageOrUrl(data.coverUrl))
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120))
+        && (!('authorAffiliation' in data) || (data.authorAffiliation is string && data.authorAffiliation.size() <= 150))
+        && (!('authorBio' in data) || (data.authorBio is string && data.authorBio.size() <= 500))
+        && (!('editorNote' in data) || (data.editorNote is string && data.editorNote.size() <= 2000))
+        && (!('views' in data) || (data.views is number && data.views >= 0))
+        && (!('trendingScore' in data) || (data.trendingScore is number && data.trendingScore >= 0))
+        && (!('hasAttachment' in data) || data.hasAttachment is bool)
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 150))
+        && (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 100))
+        && (!('attachmentSize' in data) || (data.attachmentSize is number && data.attachmentSize >= 0 && data.attachmentSize <= 720000))
+        && (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 500))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAttachmentData(data, articleId) {
+      return data.keys().hasAll([
+          'articleId', 'trackingCode', 'fileName',
+          'mimeType', 'sizeBytes', 'dataUrl', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'articleId', 'uploaderUid', 'trackingCode', 'fileName',
+          'mimeType', 'sizeBytes', 'dataUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.articleId == articleId
+        && (!('uploaderUid' in data) || (data.uploaderUid is string && data.uploaderUid.size() <= 128))
+        && isValidTrackingCode(data.trackingCode)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 150
+        && isValidDocMime(data.mimeType)
+        && data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 720000
+        && data.dataUrl is string
+        && data.dataUrl.size() <= 960000
+        && data.dataUrl.matches('^data:(application/pdf|application/msword|application/vnd\\.openxmlformats-officedocument\\.wordprocessingml\\.document);base64,.+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommentCreate(data) {
+      return data.keys().hasAll(['articleId', 'authorUid', 'authorName', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['articleId', 'authorUid', 'authorName', 'content', 'createdAt', 'updatedAt'])
+        && isValidId(data.articleId)
+        && data.authorUid == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1500
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCommentUpdate(data) {
+      return data.content is string && data.content.size() >= 1 && data.content.size() <= 1500
+        && data.updatedAt == request.time;
+    }
+
+    function isValidContactData(data, articleId) {
+      return data.keys().hasAll(['articleId', 'trackingCode', 'authorName', 'authorContact', 'createdAt'])
+        && data.keys().hasOnly(['articleId', 'authorUid', 'trackingCode', 'authorName', 'authorContact', 'createdAt', 'updatedAt'])
+        && data.articleId == articleId
+        && (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128))
+        && isValidTrackingCode(data.trackingCode)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120
+        && data.authorContact is string && data.authorContact.size() >= 5 && data.authorContact.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubmissionStatus(data, trackingCode) {
+      return data.keys().hasAll([
+          'trackingCode', 'articleId', 'title', 'category',
+          'authorName', 'status', 'submittedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingCode', 'articleId', 'authorUid', 'title', 'category',
+          'authorName', 'status', 'editorNote',
+          'hasAttachment', 'attachmentName',
+          'submittedAt', 'updatedAt'
+        ])
+        && data.trackingCode == trackingCode
+        && isValidTrackingCode(data.trackingCode)
+        && isValidId(data.articleId)
+        && (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128))
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 120
+        && isValidStatus(data.status)
+        && (!('editorNote' in data) || (data.editorNote is string && data.editorNote.size() <= 2000))
+        && (!('hasAttachment' in data) || data.hasAttachment is bool)
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 150))
+        && data.submittedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPortalConfig(data) {
+      return data.keys().hasAll(['siteName', 'tagline', 'editorWhatsApp', 'categories', 'updatedAt'])
+        && data.keys().hasOnly(['siteName', 'tagline', 'editorWhatsApp', 'categories', 'updatedAt'])
+        && data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 80
+        && data.tagline is string && data.tagline.size() <= 200
+        && data.editorWhatsApp is string && data.editorWhatsApp.matches('^62[0-9]{8,15}$')
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 80
+        && data.categories[0] is string
+        && data.updatedAt == request.time;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: admins (read own marker only; zero client writes)
+    // ------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: users (private author profile — owner & admin only)
+    // ------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'fullName', 'affiliation', 'bio', 'phone', 'photoUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: public_authors (profil publik tanpa email/WA PII)
+    // ------------------------------------------------------------------------
+    match /public_authors/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+
+      allow create, update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidPublicAuthor(incoming(), userId);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: articles
+    // ------------------------------------------------------------------------
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (
+        existing().status == 'published'
+        || isAdmin()
+        || (isSignedIn() && 'authorUid' in existing() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if existing().status == 'published'
+        || isAdmin()
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidId(articleId)
+        && isSignedIn()
+        && isValidArticleCreate(incoming())
+        && (
+          isAdmin()
+          || (
+            incoming().authorUid == request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().editorNote == ''
+            && (!('views' in incoming()) || incoming().views == 0)
+            && (!('trendingScore' in incoming()) || incoming().trendingScore == 0)
+            && incoming().createdAt == request.time
+          )
+        );
+
+      allow update: if isValidId(articleId) && (
+        (
+          existing().status == 'published'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+          && incoming().views is number
+          && (
+            (!('views' in existing()) && incoming().views == 1)
+            || (existing().views is number && incoming().views == existing().views + 1)
+          )
+        )
+        || (
+          isSignedIn()
+          && isValidArticleUpdate(incoming())
+          && incoming().trackingCode == existing().trackingCode
+          && incoming().createdAt == existing().createdAt
+          && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'excerpt', 'content', 'coverUrl',
+              'status', 'editorNote', 'publishedAt', 'views',
+              'trendingScore', 'updatedAt'
+            ]))
+            || (
+              'authorUid' in existing()
+              && existing().authorUid == request.auth.uid
+              && existing().status in ['pending', 'revision']
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'category', 'excerpt', 'content', 'coverUrl',
+                'authorName', 'authorAffiliation', 'authorBio',
+                'hasAttachment', 'attachmentName', 'attachmentType',
+                'attachmentSize', 'attachmentUrl',
+                'status', 'updatedAt'
+              ])
+            )
+          )
+        )
+      );
+
+      allow delete: if isValidId(articleId) && (
+        isAdmin()
+        || (
+          isSignedIn()
+          && 'authorUid' in existing()
+          && existing().authorUid == request.auth.uid
+          && existing().status in ['pending', 'revision', 'rejected']
+        )
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: article_attachments (PDF / DOC / DOCX terpisah)
+    // ------------------------------------------------------------------------
+    match /article_attachments/{articleId} {
+      allow get: if isValidId(articleId) && (
+        isAdmin()
+        || get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published'
+        || (isSignedIn() && get(/databases/$(database)/documents/articles/$(articleId)).data.authorUid == request.auth.uid)
+      );
+      allow list: if false;
+
+      allow create: if isValidId(articleId)
+        && isSignedIn()
+        && isValidAttachmentData(incoming(), articleId)
+        && (isAdmin() || incoming().uploaderUid == request.auth.uid)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isSignedIn()
+        && isValidAttachmentData(incoming(), articleId)
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (
+            (('uploaderUid' in existing() && existing().uploaderUid == request.auth.uid)
+              || get(/databases/$(database)/documents/articles/$(articleId)).data.authorUid == request.auth.uid)
+            && get(/databases/$(database)/documents/articles/$(articleId)).data.status in ['pending', 'revision']
+          )
+        );
+
+      allow delete: if isValidId(articleId) && (
+        isAdmin()
+        || (
+          isSignedIn()
+          && (('uploaderUid' in existing() && existing().uploaderUid == request.auth.uid)
+            || get(/databases/$(database)/documents/articles/$(articleId)).data.authorUid == request.auth.uid)
+          && get(/databases/$(database)/documents/articles/$(articleId)).data.status in ['pending', 'revision', 'rejected']
+        )
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: article_contacts (PII terisolasi — pemilik & admin)
+    // ------------------------------------------------------------------------
+    match /article_contacts/{articleId} {
+      allow get: if isValidId(articleId) && (
+        isAdmin()
+        || (isSignedIn() && 'authorUid' in existing() && existing().authorUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidId(articleId)
+        && isSignedIn()
+        && isValidContactData(incoming(), articleId)
+        && (isAdmin() || incoming().authorUid == request.auth.uid)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isSignedIn()
+        && isValidContactData(incoming(), articleId)
+        && incoming().createdAt == existing().createdAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (
+          isAdmin()
+          || ('authorUid' in existing() && existing().authorUid == request.auth.uid)
+        );
+
+      allow delete: if isValidId(articleId) && (
+        isAdmin()
+        || (
+          isSignedIn()
+          && 'authorUid' in existing()
+          && existing().authorUid == request.auth.uid
+          && get(/databases/$(database)/documents/articles/$(articleId)).data.status in ['pending', 'revision', 'rejected']
+        )
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: article_comments (komentar pembaca dengan login yang sama)
+    // ------------------------------------------------------------------------
+    match /article_comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if resource.data.articleId is string;
+
+      allow create: if isValidId(commentId)
+        && isSignedIn()
+        && isValidCommentCreate(incoming());
+
+      allow update: if isValidId(commentId)
+        && isSignedIn()
+        && isValidCommentUpdate(incoming())
+        && existing().authorUid == request.auth.uid
+        && incoming().articleId == existing().articleId
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorName == existing().authorName
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']);
+
+      allow delete: if isValidId(commentId) && (
+        isAdmin()
+        || (isSignedIn() && existing().authorUid == request.auth.uid)
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection: submission_status
+    // ------------------------------------------------------------------------
+    match /submission_status/{trackingCode} {
+      allow get: if isValidTrackingCode(trackingCode);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidTrackingCode(trackingCode)
+        && isSignedIn()
+        && isValidSubmissionStatus(incoming(), trackingCode)
+        && (
+          isAdmin()
+          || (
+            incoming().authorUid == request.auth.uid
+            && incoming().status == 'pending'
+            && incoming().submittedAt == request.time
+          )
+        );
+
+      allow update: if isValidTrackingCode(trackingCode)
+        && isSignedIn()
+        && isValidSubmissionStatus(incoming(), trackingCode)
+        && incoming().submittedAt == existing().submittedAt
+        && (!('authorUid' in existing()) || incoming().authorUid == existing().authorUid)
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'trackingCode', 'articleId', 'authorUid', 'title', 'category',
+            'authorName', 'status', 'editorNote',
+            'hasAttachment', 'attachmentName',
+            'submittedAt', 'updatedAt'
+          ]))
+          || (
+            'authorUid' in existing()
+            && existing().authorUid == request.auth.uid
+            && existing().status in ['pending', 'revision']
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'authorName', 'status',
+              'hasAttachment', 'attachmentName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidTrackingCode(trackingCode) && (
+        isAdmin()
+        || (
+          isSignedIn()
+          && 'authorUid' in existing()
+          && existing().authorUid == request.auth.uid
+          && existing().status in ['pending', 'revision', 'rejected']
+        )
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Document: settings/config
+    // ------------------------------------------------------------------------
+    match /settings/config {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidPortalConfig(incoming());
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Health check document (read-only)
+    // ------------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}

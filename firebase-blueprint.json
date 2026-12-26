@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private author account profile and default contributor metadata (owner & admin only).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "affiliation": { "type": "string", "maxLength": 150 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 350000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "createdAt", "updatedAt"]
+    },
+    "PublicAuthor": {
+      "title": "PublicAuthor",
+      "description": "Public-safe author showcase profile with NO email or phone PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "affiliation": { "type": "string", "maxLength": 150 },
+        "bio": { "type": "string", "maxLength": 500 },
+        "photoUrl": { "type": "string", "maxLength": 350000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted admin allowlist document managed exclusively via Firebase Console.",
+      "type": "object",
+      "properties": {
+        "note": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Public manuscript document without private contributor contact details or raw file blobs.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "pattern": "^TR-[0-9]{8}-[A-Z0-9]{4}$", "maxLength": 20 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "excerpt": { "type": "string", "maxLength": 260 },
+        "content": { "type": "string", "minLength": 0, "maxLength": 60000 },
+        "coverUrl": { "type": "string", "maxLength": 350000 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "authorAffiliation": { "type": "string", "maxLength": 150 },
+        "authorBio": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "revision", "published", "rejected"] },
+        "editorNote": { "type": "string", "maxLength": 2000 },
+        "views": { "type": "number" },
+        "trendingScore": { "type": "number" },
+        "hasAttachment": { "type": "boolean" },
+        "attachmentName": { "type": "string", "maxLength": 150 },
+        "attachmentType": { "type": "string", "maxLength": 100 },
+        "attachmentSize": { "type": "number" },
+        "attachmentUrl": { "type": "string", "maxLength": 500 },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "title", "category", "content", "authorName", "status", "createdAt", "updatedAt"]
+    },
+    "ArticleAttachment": {
+      "title": "ArticleAttachment",
+      "description": "Uploaded PDF/DOC/DOCX manuscript stored separately from article list documents.",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "maxLength": 128 },
+        "uploaderUid": { "type": "string", "maxLength": 128 },
+        "trackingCode": { "type": "string", "pattern": "^TR-[0-9]{8}-[A-Z0-9]{4}$", "maxLength": 20 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          ]
+        },
+        "sizeBytes": { "type": "number" },
+        "dataUrl": { "type": "string", "maxLength": 960000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["articleId", "trackingCode", "fileName", "mimeType", "sizeBytes", "dataUrl", "createdAt"]
+    },
+    "ArticleContact": {
+      "title": "ArticleContact",
+      "description": "Private contributor WhatsApp or Email stored separately from public article records.",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "trackingCode": { "type": "string", "pattern": "^TR-[0-9]{8}-[A-Z0-9]{4}$", "maxLength": 20 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorContact": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["articleId", "trackingCode", "authorName", "authorContact", "createdAt"]
+    },
+    "SubmissionStatus": {
+      "title": "SubmissionStatus",
+      "description": "Public tracking summary keyed by TR-YYYYMMDD-XXXX without contact PII.",
+      "type": "object",
+      "properties": {
+        "trackingCode": { "type": "string", "pattern": "^TR-[0-9]{8}-[A-Z0-9]{4}$", "maxLength": 20 },
+        "articleId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "revision", "published", "rejected"] },
+        "editorNote": { "type": "string", "maxLength": 2000 },
+        "hasAttachment": { "type": "boolean" },
+        "attachmentName": { "type": "string", "maxLength": 150 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingCode", "articleId", "title", "category", "authorName", "status", "submittedAt", "updatedAt"]
+    },
+    "ArticleComment": {
+      "title": "ArticleComment",
+      "description": "Public reader comment on a published article tied to authenticated member UID (no email/phone PII).",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "maxLength": 128 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["articleId", "authorUid", "authorName", "content", "createdAt", "updatedAt"]
+    },
+    "PortalConfig": {
+      "title": "PortalConfig",
+      "description": "Portal branding, redaksi WhatsApp contact, and dynamic category list.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "editorWhatsApp": { "type": "string", "pattern": "^62[0-9]{8,15}$", "maxLength": 20 },
+        "categories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "tagline", "editorWhatsApp", "categories", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private author account profile (owner and admin read/write only; no role fields)."
+    },
+    "/public_authors/{userId}": {
+      "schema": { "$ref": "#/entities/PublicAuthor" },
+      "description": "Public-safe author profile showcase with NO email or phone PII."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin allowlist managed out-of-band (self-get only; client writes denied)."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Submitted and published articles (public read only when published; author manages own pending/revision; admin manages all)."
+    },
+    "/article_attachments/{articleId}": {
+      "schema": { "$ref": "#/entities/ArticleAttachment" },
+      "description": "Uploaded PDF/DOC/DOCX manuscript files (public read only when parent article is published; author owns own; admin read all)."
+    },
+    "/article_contacts/{articleId}": {
+      "schema": { "$ref": "#/entities/ArticleContact" },
+      "description": "Isolated private contributor contact info (owner and admin only)."
+    },
+    "/article_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ArticleComment" },
+      "description": "Reader comments on articles (public read; create/edit/delete own by signed-in user; admin delete any)."
+    },
+    "/submission_status/{trackingCode}": {
+      "schema": { "$ref": "#/entities/SubmissionStatus" },
+      "description": "Public tracking lookup documents keyed by TR-YYYYMMDD-XXXX without PII."
+    },
+    "/settings/config": {
+      "schema": { "$ref": "#/entities/PortalConfig" },
+      "description": "Portal settings and editable list of rubric categories."
+    }
+  }
+}

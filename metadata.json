@@ -1,0 +1,8 @@
+{
+  "name": "Teras Redaksi",
+  "description": "Ruang terbit naskah populer, sastra, opini, dan kajian.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

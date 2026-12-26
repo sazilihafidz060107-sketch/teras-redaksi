@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Baca Artikel — Teras Redaksi</title>
+    <meta name="description" content="Baca naskah terkurasi di Teras Redaksi." />
+    <link rel="icon" type="image/jpeg" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="apple-touch-icon" href="./assets/aistudio/Gemini_Generated_Image_635cfe8bbb0680c7_1a9a9945.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('teras_redaksi_theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main class="article-page">
+      <div class="container" id="article-detail-root">
+        <div class="state-box" style="max-width:640px;margin:40px auto;">
+          <p>Memuat naskah…</p>
+        </div>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module" src="./js/detail.js"></script>
+  </body>
+</html>
